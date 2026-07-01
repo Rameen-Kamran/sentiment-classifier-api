@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m py_compile app/__init__.py app/schemas.py app/classifier.py app/main.py)",
+      "Bash(pip --version)",
+      "Bash(py -0p)",
+      "Bash(py --list-paths)",
+      "Bash(python -m venv .venv)",
+      "Bash(./.venv/Scripts/python.exe -m pip install --upgrade pip -q)",
+      "Bash(./.venv/Scripts/python.exe -m pip index versions torch)",
+      "Bash(./.venv/Scripts/python.exe -m pip install --dry-run torch transformers fastapi \"uvicorn[standard]\" pydantic)",
+      "Bash(./.venv/Scripts/python.exe -m pip install torch transformers fastapi \"uvicorn[standard]\" pydantic)",
+      "Bash(echo \"INSTALL_DONE exit=$?\")",
+      "Bash(./.venv/Scripts/python.exe -c \"import torch, transformers, fastapi, pydantic, httpx; print\\('torch', torch.__version__\\); print\\('transformers', transformers.__version__\\); print\\('fastapi', fastapi.__version__\\); print\\('ALL IMPORTS OK'\\)\")",
+      "Bash(./.venv/Scripts/python.exe -c \"import torch, transformers, fastapi, pydantic, httpx; print\\('torch', torch.__version__, '| transformers', transformers.__version__, '| fastapi', fastapi.__version__, '| pydantic', pydantic.VERSION\\)\")",
+      "Bash(tasklist)",
+      "Bash(./.venv/Scripts/python.exe -c ' *)",
+      "Bash(./.venv/Scripts/python.exe \"C:/Users/Mohsin/AppData/Local/Temp/claude/C--Users-Mohsin-Desktop-java-portfolio-projects-sentiment-classifier-api/602b3db4-9b75-4a34-9e7f-c38e363f94b6/scratchpad/smoke_test.py\")",
+      "Bash(PYTHONPATH=\"C:/Users/Mohsin/Desktop/java-portfolio-projects/sentiment-classifier-api\" ./.venv/Scripts/python.exe \"C:/Users/Mohsin/AppData/Local/Temp/claude/C--Users-Mohsin-Desktop-java-portfolio-projects-sentiment-classifier-api/602b3db4-9b75-4a34-9e7f-c38e363f94b6/scratchpad/smoke_test.py\")",
+      "Bash(PYTHONPATH=\"C:/Users/Mohsin/Desktop/java-portfolio-projects/sentiment-classifier-api\" ./.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000)",
+      "Bash(curl -s http://127.0.0.1:8000/health)",
+      "Bash(curl -s -X POST http://127.0.0.1:8000/analyze -H 'Content-Type: application/json' -d '{\"text\": \"I absolutely loved this movie!\"}')",
+      "Bash(curl -s -X POST http://127.0.0.1:8000/analyze -H 'Content-Type: application/json' -d '{\"text\": \"This was the worst experience ever.\"}')",
+      "Bash(curl -s -X POST http://127.0.0.1:8000/analyze/batch -H 'Content-Type: application/json' -d '{\"texts\": [\"I love it\", \"This is terrible\", \"It was okay\"]}')",
+      "Bash(curl -s -o /dev/null -w 'HTTP %{http_code}\\\\n' -X POST http://127.0.0.1:8000/analyze -H 'Content-Type: application/json' -d '{\"text\": \"   \"}')",
+      "Bash(curl -s -o /dev/null -w 'HTTP %{http_code}, %{size_download} bytes, type=%{content_type}\\\\n' http://127.0.0.1:8000/)",
+      "Bash(curl -s http://127.0.0.1:8000/)"
+    ]
+  }
+}

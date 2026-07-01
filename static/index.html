@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sentiment Classifier</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --positive: #22c55e;
+      --negative: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 3rem 1rem;
+    }
+    .container { width: 100%; max-width: 640px; }
+    h1 { font-size: 1.6rem; margin: 0 0 0.25rem; }
+    p.subtitle { color: var(--muted); margin: 0 0 1.5rem; font-size: 0.95rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      resize: vertical;
+      background: #0b1220;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      font-size: 1rem;
+      font-family: inherit;
+    }
+    textarea:focus { outline: none; border-color: var(--accent); }
+    .row { display: flex; gap: 0.75rem; align-items: center; margin-top: 1rem; }
+    button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1.25rem;
+      font-size: 1rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .hint { color: var(--muted); font-size: 0.85rem; }
+    .result {
+      margin-top: 1.5rem;
+      padding: 1.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .result.show { display: block; }
+    .result .label {
+      font-size: 1.4rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .label.positive { color: var(--positive); }
+    .label.negative { color: var(--negative); }
+    .bar {
+      height: 10px;
+      background: #0b1220;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 0.75rem;
+    }
+    .bar > span { display: block; height: 100%; border-radius: 999px; transition: width 0.3s; }
+    .bar > span.positive { background: var(--positive); }
+    .bar > span.negative { background: var(--negative); }
+    .score { color: var(--muted); font-size: 0.9rem; margin-top: 0.5rem; }
+    .error { color: var(--negative); }
+    footer { color: var(--muted); font-size: 0.8rem; margin-top: 1.5rem; text-align: center; }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🧠 Sentiment Classifier</h1>
+    <p class="subtitle">Type some text and see whether the model reads it as positive or negative.</p>
+
+    <div class="card">
+      <textarea id="text" placeholder="e.g. I absolutely loved this movie, it was fantastic!"></textarea>
+      <div class="row">
+        <button id="analyzeBtn">Analyze</button>
+        <span class="hint" id="hint">Ctrl/Cmd + Enter to submit</span>
+      </div>
+
+      <div class="result" id="result">
+        <div class="label" id="label"></div>
+        <div class="bar"><span id="bar"></span></div>
+        <div class="score" id="score"></div>
+      </div>
+    </div>
+
+    <footer>
+      Powered by a Hugging Face transformers pipeline ·
+      <a href="/docs">API docs</a>
+    </footer>
+  </div>
+
+  <script>
+    const textEl = document.getElementById("text");
+    const btn = document.getElementById("analyzeBtn");
+    const resultEl = document.getElementById("result");
+    const labelEl = document.getElementById("label");
+    const barEl = document.getElementById("bar");
+    const scoreEl = document.getElementById("score");
+
+    async function analyze() {
+      const text = textEl.value.trim();
+      resultEl.classList.add("show");
+      if (!text) {
+        showError("Please enter some text first.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Analyzing…";
+      labelEl.className = "label";
+      labelEl.textContent = "";
+      scoreEl.textContent = "";
+      barEl.style.width = "0%";
+
+      try {
+        const res = await fetch("/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          showError(err.message || "Request failed (" + res.status + ").");
+          return;
+        }
+
+        const data = await res.json();
+        renderResult(data);
+      } catch (e) {
+        showError("Network error: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Analyze";
+      }
+    }
+
+    function renderResult(data) {
+      const isPositive = String(data.label).toUpperCase() === "POSITIVE";
+      const cls = isPositive ? "positive" : "negative";
+      const pct = (data.score * 100).toFixed(1);
+      const emoji = isPositive ? "😊" : "😞";
+
+      labelEl.className = "label " + cls;
+      labelEl.textContent = emoji + " " + data.label;
+      barEl.className = cls;
+      barEl.style.width = pct + "%";
+      scoreEl.textContent = "Confidence: " + pct + "%";
+    }
+
+    function showError(msg) {
+      labelEl.className = "label error";
+      labelEl.textContent = "⚠️ " + msg;
+      barEl.style.width = "0%";
+      scoreEl.textContent = "";
+    }
+
+    btn.addEventListener("click", analyze);
+    textEl.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") analyze();
+    });
+  </script>
+</body>
+</html>
